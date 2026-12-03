@@ -442,6 +442,7 @@ export const PORTFOLIO_DATA = {
         { value: "3", label: "browser engines verified: Chromium, Firefox, WebKit" },
       ],
       links: [
+        { label: "Docs & guide", href: "https://archerkattri.github.io/progressbeam/" },
         { label: "npm", href: "https://www.npmjs.com/package/progressbeam" },
         { label: "GitHub", href: "https://github.com/Archerkattri/progressbeam" },
         { label: "DOI 10.5281/zenodo.22821135", href: "https://doi.org/10.5281/zenodo.22821135" },
@@ -462,6 +463,7 @@ export const PORTFOLIO_DATA = {
         { value: "2", label: "published packages: runtime + template compiler" },
       ],
       links: [
+        { label: "Docs & guide", href: "https://archerkattri.github.io/vue-mini-bridge/" },
         { label: "npm", href: "https://www.npmjs.com/package/vue-mini-bridge" },
         { label: "GitHub", href: "https://github.com/Archerkattri/vue-mini-bridge" },
         { label: "DOI 10.5281/zenodo.22821137", href: "https://doi.org/10.5281/zenodo.22821137" },
@@ -490,6 +492,62 @@ export const PORTFOLIO_DATA = {
         "Java text tokenization with selectable language engines. LinguaMesh keeps the Ansj Chinese segmenter and adds a provider API so applications can choose an engine appropriate to their language, runtime, and use case. Independently maintained, continuing the Apache-2.0 ansj_seg lineage.",
       links: [
         { label: "GitHub", href: "https://github.com/Archerkattri/LinguaMesh" },
+      ],
+    },
+    {
+      id: "fine-print",
+      compact: true,
+      name: "Fine Print",
+      install: "git clone https://github.com/Archerkattri/fine-print",
+      spec: "MIT · Lean 4.34.0 + Rust 1.98.1 + Python 3.12 · ledger conservation + split-conformal calibration",
+      oneliner: "Lean 4 ledger conservation proofs paired with prospective split-conformal calibration gates.",
+      summary:
+        "Two independent verification tracks: machine-checked credit/debit conservation proofs in Lean 4 with a Rust boundary-test implementation, and held-out prospective calibration experiments in Python (93.3% final coverage on diabetes, 90.5% on OpenML house_16H, 10.11% independent-seed synthetic upper bound below the 12% gate).",
+      links: [
+        { label: "GitHub", href: "https://github.com/Archerkattri/fine-print" },
+        { label: "Lean ledger", href: "https://github.com/Archerkattri/fine-print/blob/main/contracts/Contracts/Ledger.lean" },
+        { label: "Protocol", href: "https://github.com/Archerkattri/fine-print/blob/main/selection/PROSPECTIVE.md" },
+      ],
+    },
+    {
+      id: "woulda-coulda",
+      compact: true,
+      name: "Woulda-Coulda",
+      install: "git clone https://github.com/Archerkattri/woulda-coulda",
+      spec: "MIT · Python 3.12 · CPU-only RL replay + off-policy evaluation + SQLite lineage",
+      oneliner: "Test whether logged RL episodes are enough to trust a policy comparison.",
+      summary:
+        "CPU-based research toolkit for multiprocess episode replay, off-policy estimator comparison (DM, PDIS, DR, SNDR), and prospective simulator-oracle gates with SQLite run lineage. Documents negative results on FourRooms mixture and pairwise gates.",
+      links: [
+        { label: "GitHub", href: "https://github.com/Archerkattri/woulda-coulda" },
+        { label: "Policy-bank design", href: "https://github.com/Archerkattri/woulda-coulda/blob/main/docs/W2-POLICY-BANK.md" },
+      ],
+    },
+    {
+      id: "sparkedin",
+      compact: true,
+      name: "Sparkedin",
+      install: "git clone https://github.com/Archerkattri/sparkedin",
+      spec: "MIT · 17 LinkedIn agent skills · Muse, Claude Code, ChatGPT, Codex · no API key",
+      oneliner: "Seventeen LinkedIn operator skills for AI coding agents.",
+      summary:
+        "Covers posts, thread comments, outreach, profile scoring, job matching, official Share API publishing, polls, analytics, and a voice-preserving humanizer. Every external action requires explicit user approval.",
+      links: [
+        { label: "GitHub", href: "https://github.com/Archerkattri/sparkedin" },
+      ],
+    },
+    {
+      id: "dsh-plugins",
+      compact: true,
+      name: "DeepSeek Harness plugins",
+      spec: "JavaScript · 5 extensions for DeepSeek Harness (dsh): account rotation, Qwen4 effort, Qwen web search, ChatGPT import, quota context",
+      oneliner: "Account hub, Qwen Token Plan routing/search, ChatGPT import, and quota snapshots for dsh.",
+      links: [
+        { label: "Account Hub", href: "https://github.com/Archerkattri/dsh-account-hub" },
+        { label: "Qwen4 Effort", href: "https://github.com/Archerkattri/dsh-qwen4-effort" },
+        { label: "Qwen WebSearch", href: "https://github.com/Archerkattri/dsh-qwen-websearch" },
+        { label: "ChatGPT Import", href: "https://github.com/Archerkattri/dsh-chatgpt-import" },
+        { label: "Quota Context", href: "https://github.com/Archerkattri/dsh-quota-context" },
       ],
     },
     {

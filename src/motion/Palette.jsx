@@ -23,7 +23,7 @@ export function buildTargets() {
   }));
   const cards = D.software.map(s => ({
     kind: "LIB", label: s.name,
-    match: `${s.name} ${s.oneliner} software project ${s.id}`,
+    match: `${s.name} ${s.oneliner} ${s.spec || ""} software project ${s.id}`,
     room: "personal-projects", section: s.id,
   }));
   const adapters = D.adapters.map(a => ({
