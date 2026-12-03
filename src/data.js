@@ -64,7 +64,7 @@ export const PORTFOLIO_DATA = {
       title: "GaussianFeels",
       subtitle: "Object-centric Gaussian SLAM for visuo-tactile in-hand manipulation",
       role: "M.S. Thesis · Soft Robotics & Bionics Lab, Seoul National University",
-      date: "Dec 2024 – Present",
+      date: "Dec 2024 – Aug 2026",
       tag: "Thesis · release upcoming",
       summary:
         "When a robot hand grasps an object, it occludes exactly the region it most needs to perceive. GaussianFeels fuses RGB-D vision, DIGIT tactile contact geometry, and hand proprioception into one explicit object-centric 3D Gaussian Splatting map, reconstructing and tracking objects online, through the occlusion, with no CAD model.",
@@ -78,6 +78,31 @@ export const PORTFOLIO_DATA = {
         { value: "2.42", unit: "mm", label: "pose ADD-S · real hardware · 37 FPS" },
         { value: "0.997", unit: "", label: "map F-score@5 mm · sim (0.950 real)" },
         { value: "7.0–12.4×", unit: "", label: "frame rate vs NeuralFeels · sim" },
+      ],
+      benchmarks: [
+        {
+          split: "Simulation",
+          rows: [
+            { metric: "Pose ADD-S (mm, lower better)", ours: "1.13 mm", baseline: "NeuralFeels", baselineVal: "7.0–12.4× slower" },
+            { metric: "Observed-surface F-score@5 mm", ours: "0.997", baseline: "NeuralFeels", baselineVal: "0.908 (52 min → 12 s)" },
+            { metric: "Frame rate (RTX 5090)", ours: "50 FPS", baseline: "NeuralFeels", baselineVal: "4–7 FPS" },
+          ],
+        },
+        {
+          split: "Real robot",
+          rows: [
+            { metric: "Pose ADD-S (coverage-adequate)", ours: "2.42 mm", baseline: "NeuralFeels", baselineVal: "5.8–8.3× slower" },
+            { metric: "Observed-surface F-score@5 mm", ours: "0.950", baseline: "CAD model", baselineVal: "None supplied" },
+            { metric: "Frame rate (RTX 5090)", ours: "37 FPS", baseline: "NeuralFeels", baselineVal: "4.5–6.4 FPS" },
+          ],
+        },
+        {
+          split: "Occlusion",
+          rows: [
+            { metric: "Occlusion-split ADD-S", ours: "1.45 mm", baseline: "V-HOP", baselineVal: "1.46 mm" },
+            { metric: "Occlusion-split frame rate", ours: "48.8 FPS", baseline: "V-HOP", baselineVal: "32 FPS" },
+          ],
+        },
       ],
       // Expanded-card copy distilled from the thesis abstract.
       details: [
@@ -237,9 +262,9 @@ export const PORTFOLIO_DATA = {
       name: "mathlas",
       install: "pip install mathlas-mcp",
       spec: "v1.5.0 · Apache-2.0 · 12 MCP tools · no LLM inside, no API key · official MCP registry · Glama quality A / license A",
-      oneliner: "Airtight math tools an AI uses.",
+      oneliner: "Deterministic math tools for AI agents.",
       summary:
-        "Language models hallucinate theorems, and prose is not verification. mathlas is an MCP server of 12 deterministic, data-returning tools an AI agent drives: search over a 3.68M-document index (dense + BM25 + rank fusion), PSLQ constant identification, OEIS sequence lookup, and real Lean-kernel checks that now verify full proofs, returning the kernel's error verbatim so the agent can repair and re-call. A quantized laptop tier serves the same index from 1.9 GB at 2.4 s/query on 4 CPU threads, measured recall-lossless. The discipline is airtight-or-nothing: every verification tier returns an independently checkable fact or an honest nothing, with zero false positives measured across all tiers.",
+        "Language models hallucinate theorems, and prose is not verification. mathlas is an MCP server of 12 deterministic, data-returning tools an AI agent drives: search over a 3.68M-document index (dense + BM25 + rank fusion), PSLQ constant identification, OEIS sequence lookup, and real Lean-kernel checks that now verify full proofs, returning the kernel's error verbatim so the agent can repair and re-call. A quantized laptop tier serves the same index from 1.9 GB at 2.4 s/query on 4 CPU threads, measured recall-lossless. Every verification tier returns an independently checkable fact or abstains, with zero false positives measured across all tiers.",
       stats: [
         { value: "18/18 vs 15/18", label: "the same agent on 18 math tasks, with vs without mathlas" },
         { value: "59.1 vs 45.0", label: "Hit@20 vs TheoremSearch, on its own 110 human queries" },

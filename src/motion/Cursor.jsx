@@ -7,7 +7,8 @@
 // ════════════════════════════════════════════════════════════
 import { useEffect, useRef } from "react";
 
-const INTERACTIVE = "a, button, summary, input, textarea, select, [role=\"button\"], [role=\"option\"]";
+const INTERACTIVE = "a, button, summary, [role=\"button\"], [role=\"option\"]";
+const NATIVE_CURSOR = "input, textarea, select, video";
 
 export default function Cursor({ reduced }) {
   const dotRef = useRef(null);
@@ -54,7 +55,11 @@ export default function Cursor({ reduced }) {
       if (reduced) place(ring, x, y);
     };
     const onOver = (e) => {
-      const hot = e.target instanceof Element && !!e.target.closest(INTERACTIVE);
+      const target = e.target instanceof Element ? e.target : null;
+      const native = !!(target && target.closest(NATIVE_CURSOR));
+      dot.classList.toggle("is-hidden", native);
+      ring.classList.toggle("is-hidden", native);
+      const hot = !native && !!(target && target.closest(INTERACTIVE));
       ring.classList.toggle("is-hover", hot);
     };
     const onLeave = (e) => { if (!e.relatedTarget) hide(); };

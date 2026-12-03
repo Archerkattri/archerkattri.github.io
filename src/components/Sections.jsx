@@ -107,13 +107,24 @@ function StatValue({ value, unit, className = "stat-v", smallClass = null }) {
   );
 }
 
+function formatClipTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 /* Hero clip, mounted when scrolled into view: the multi-MB forming
    clip must not download on room land before the visitor can see it.
    SSR/no-JS render the poster frame; reduced-motion visitors get the
-   poster plus opt-in controls instead of autoplay. */
+   poster plus opt-in native controls instead of autoplay. */
 function LazyClip({ media }) {
   const ref = useRef(null);
   const [on, setOn] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [rate, setRate] = useState(1);
   const [reduced] = useState(() =>
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
@@ -136,16 +147,74 @@ function LazyClip({ media }) {
     if (!el || !on || reduced) return;
     el.play().catch(() => {});
   }, [on, reduced]);
+
+  const togglePlay = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.paused) el.play().catch(() => {});
+    else el.pause();
+  };
+  const seek = e => {
+    const el = ref.current;
+    if (!el || !dur) return;
+    const next = Number(e.target.value);
+    el.currentTime = next;
+    setTime(next);
+  };
+  const toggleRate = () => {
+    const el = ref.current;
+    const next = rate === 1 ? 0.5 : 1;
+    setRate(next);
+    if (el) el.playbackRate = next;
+  };
+
   return (
-    <video
-      ref={ref}
-      src={media.video}
-      poster={media.poster}
-      autoPlay={on && !reduced}
-      controls={reduced || !on}
-      muted loop playsInline preload="none"
-      aria-label={media.caption}
-    />
+    <div className="clip-wrap">
+      <video
+        ref={ref}
+        src={media.video}
+        poster={media.poster}
+        autoPlay={on && !reduced}
+        controls={reduced || !on}
+        muted loop playsInline preload="none"
+        aria-label={media.caption}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onLoadedMetadata={e => setDur(e.currentTarget.duration || 0)}
+        onTimeUpdate={e => setTime(e.currentTarget.currentTime || 0)}
+      />
+      {on && !reduced && (
+        <div className="clip-bar" role="group" aria-label="Video playback controls">
+          <button
+            type="button"
+            className="clip-btn"
+            onClick={togglePlay}
+            aria-label={playing ? "Pause video" : "Play video"}
+          >
+            {playing ? "❚❚" : "▶"}
+          </button>
+          <input
+            type="range"
+            className="clip-scrub"
+            min={0}
+            max={dur || 1}
+            step={0.05}
+            value={Math.min(time, dur || 1)}
+            onChange={seek}
+            aria-label="Seek video"
+          />
+          <span className="clip-time">{formatClipTime(time)} / {formatClipTime(dur)}</span>
+          <button
+            type="button"
+            className="clip-btn clip-rate"
+            onClick={toggleRate}
+            aria-label={`Playback speed ${rate}x, click to toggle`}
+          >
+            {rate}×
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -158,6 +227,38 @@ function StatRow({ stats }) {
           <span className="stat-l">{s.label}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+function BenchmarkView({ benchmarks }) {
+  const [tab, setTab] = useState(0);
+  const active = benchmarks[tab] || benchmarks[0];
+  return (
+    <div className="bench-box">
+      <div className="bench-tabs" role="tablist" aria-label="Benchmark splits">
+        {benchmarks.map((b, i) => (
+          <button
+            key={b.split}
+            type="button"
+            role="tab"
+            aria-selected={i === tab}
+            className={"bench-tab" + (i === tab ? " on" : "")}
+            onClick={() => setTab(i)}
+          >
+            {b.split}
+          </button>
+        ))}
+      </div>
+      <div className="bench-table" role="tabpanel">
+        {active.rows.map((r, i) => (
+          <div key={i} className="bench-row">
+            <span className="bench-metric">{r.metric}</span>
+            <span className="bench-ours">{r.ours}</span>
+            <span className="bench-base">{r.baseline}: {r.baselineVal}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -185,6 +286,7 @@ export function ResearchCard({ item }) {
       <p className="sheet-role">{item.role}</p>
       <p className="sheet-body">{item.summary}</p>
       {item.stats && <StatRow stats={item.stats} />}
+      {item.benchmarks && <BenchmarkView benchmarks={item.benchmarks} />}
       {item.details && (
         <details className="sheet-details">
           <summary>Method & results<span className="sum-mark" aria-hidden="true">+</span></summary>
@@ -433,14 +535,14 @@ export function ExperienceSection({ data, index = "03", sub }) {
 }
 
 /* ──────────────── 04 / SCHOOL ──────────────── */
-export function SchoolSection({ data, index = "04" }) {
+export function SchoolSection({ data, index = "04", children }) {
   return (
     <section id="school" className="section">
       <div className="container">
         <SectionHead index={index} label="School" title="Four schools," em="three countries." />
         <div className="edu-grid">
           {data.education.map(e => (
-            <div key={e.id} className="edu-card">
+            <div key={e.id} id={e.id} className="edu-card">
               <span className={"status " + e.status}>{e.status}</span>
               <div className="edu-degree">{e.degree}</div>
               <div className="edu-school">{e.school}</div>
@@ -487,7 +589,7 @@ export function SchoolSection({ data, index = "04" }) {
           <div className="bg-col">
             {/* the certificate wall, folded behind one expander:
                 native <details> so the no-JS prerender still opens it */}
-            <details className="docs-fold">
+            <details id="documents-fold" className="docs-fold">
               <summary className="bg-label docs-fold-toggle">
                 Documents and certificates ({data.documents.length})
                 <span className="sum-mark" aria-hidden="true">+</span>
@@ -520,7 +622,7 @@ export function SchoolSection({ data, index = "04" }) {
             ))}
           </div>
         </div>
-
+        {children}
       </div>
     </section>
   );

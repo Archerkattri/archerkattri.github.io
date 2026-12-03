@@ -187,6 +187,12 @@ html.grid-mode, html.grid-mode body {
   border: 1px solid var(--line); border-radius: 10px;
   box-shadow: var(--shadow-hud);
 }
+.gv-map-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gv-corner-label {
+  font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.04em;
+  color: var(--ink-muted); white-space: nowrap; max-width: 112px;
+  overflow: hidden; text-overflow: ellipsis;
+}
 .gridview[data-room="home"] .gv-corner-map { display: none; } /* the centerpiece IS the map */
 
 /* "press again to continue" cue: flashes when a held ↑/↓ parks at the
@@ -295,6 +301,26 @@ html.grid-mode, html.grid-mode body {
   transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
 .gv-palette-btn:hover { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
+.gv-search-fab {
+  display: none;
+  position: fixed; z-index: 120;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: calc(max(10px, env(safe-area-inset-right, 0px)) + 98px);
+  width: 36px; height: 36px;
+  align-items: center; justify-content: center;
+  color: var(--ink-muted);
+  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: var(--shadow-hud);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.gridview[data-room="home"] .gv-search-fab {
+  right: max(10px, env(safe-area-inset-right, 0px));
+}
+.gv-search-fab:hover { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 1020px) { .gv-search-fab { display: inline-flex; } }
 @media (max-width: 760px) { .gv-palette-btn { display: none; } }
 .gv-palette-backdrop {
   position: fixed; inset: 0; z-index: 200;
@@ -327,13 +353,21 @@ html.grid-mode, html.grid-mode body {
 }
 .gv-palette-item.hi { background: var(--accent-soft); color: var(--ink); }
 .gv-palette-kind {
-  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em;
-  color: var(--accent-deep); flex: 0 0 auto; width: 38px;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em;
+  color: var(--accent-deep); flex: 0 0 auto; width: 64px;
 }
 .gv-palette-label { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gv-palette-empty {
   padding: 18px; text-align: center;
   font-family: var(--font-mono); font-size: 12px; color: var(--ink-faint);
+}
+.gv-palette-foot {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line-faint);
+  background: var(--bg-inset);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em;
+  color: var(--ink-faint);
 }
 
 /* screen-reader page announcements */
@@ -605,6 +639,19 @@ html.grid-mode, html.grid-mode body {
 
 /* E1 closing section — the HiCache++ adapter constellation */
 .gv-constellation { margin-top: clamp(70px, 10vh, 120px); scroll-margin-top: 70px; }
+.adapter-filters {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 14px 0 18px;
+}
+.adapter-filter {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  border: 1px solid var(--line); border-radius: var(--r-chip);
+  padding: 5px 11px;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.adapter-filter:hover { color: var(--ink); border-color: var(--accent); }
+.adapter-filter.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .gv-family { margin-top: 8px; }
 .gv-family + .gv-family { margin-top: 36px; }
 .gv-adapters {
@@ -719,6 +766,16 @@ html.grid-mode, html.grid-mode body {
 .gv-plate:nth-child(odd) { transform: rotate(-0.7deg); }
 .gv-plate:nth-child(even) { transform: rotate(0.7deg); }
 .gv-plate:hover { transform: none; border-color: var(--line); }
+.gv-plate-btn { display: block; width: 100%; padding: 0; text-align: left; }
+.gv-plate-vidwrap { position: relative; }
+.gv-plate-play {
+  position: absolute; right: 10px; bottom: 10px;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  border: 1px solid var(--accent);
+  color: var(--accent); font-size: 11px;
+}
 .gv-plate img, .gv-plate video {
   width: 100%; height: 230px; object-fit: cover;
   border-radius: calc(var(--r-ui) - 4px);
@@ -730,6 +787,51 @@ html.grid-mode, html.grid-mode body {
   margin-top: 9px;
   font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.01em;
   color: var(--ink-faint);
+}
+
+/* S2 lightbox */
+.gv-lightbox {
+  position: fixed; inset: 0; z-index: 250;
+  background: rgba(6, 8, 12, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid; place-items: center;
+  padding: 20px;
+}
+.gv-lightbox-card {
+  width: min(920px, 100%);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.gv-lightbox-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.gv-lightbox-idx {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--accent);
+}
+.gv-lightbox-actions { display: flex; gap: 6px; }
+.gv-lightbox-btn {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--ink-muted); border: 1px solid var(--line); border-radius: var(--r-chip);
+  padding: 5px 10px;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.gv-lightbox-btn:hover { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
+.gv-lightbox-media {
+  display: grid; place-items: center;
+  background: var(--bg-inset);
+  border-radius: var(--r-ui);
+  overflow: hidden;
+}
+.gv-lightbox-media img, .gv-lightbox-media video {
+  max-height: 74vh; max-width: 100%; width: auto; height: auto; object-fit: contain;
+}
+.gv-lightbox-cap {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-muted);
 }
 
 /* ════════════════ mobile (<760px) ════════════════ */
@@ -849,6 +951,20 @@ html.grid-mode, html.grid-mode body {
    clear of the docked bottom HUD */
 @media (max-width: 760px) {
   .gv-home { padding-bottom: 88px; }
+}
+
+/* shorter laptop viewports (e.g. 1280x720 / 1366x768): tighten home
+   vertical rhythm so identity + photo + map fit above the fold */
+@media (max-height: 820px) and (min-width: 761px) {
+  .gv-home { padding-top: 56px; padding-bottom: 48px; }
+  .gv-home-name { margin-bottom: 12px; }
+  .gv-home-role { margin-bottom: 10px; }
+  .gv-home-tag { margin-bottom: 14px; }
+  .gv-home .hero-sub { margin-bottom: 16px; }
+  .gv-home .hero-proof { margin-bottom: 16px; }
+  .gv-home .hero-meta { margin-bottom: 18px; }
+  .gv-home .hero-avail { margin-top: 14px; }
+  .gv-home-rail { gap: 12px; max-width: 340px; }
 }
 
 /* large displays / TV: widen the measure and scale the home so it reads as

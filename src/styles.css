@@ -114,7 +114,12 @@ p { margin: 0; }
 .cursor-ring.is-hover {
   width: 46px; height: 46px; border-color: var(--accent);
 }
+.cursor-dot.is-hidden, .cursor-ring.is-hidden { opacity: 0 !important; }
 html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
+html.has-custom-cursor input,
+html.has-custom-cursor textarea,
+html.has-custom-cursor select { cursor: text !important; }
+html.has-custom-cursor video { cursor: auto !important; }
 
 /* ════════════════ NAV ════════════════ */
 .nav {
@@ -404,6 +409,34 @@ html.js .sec-title {
   border-radius: var(--r-ui);
 }
 .sheet-media video { width: 100%; height: auto; display: block; border-radius: calc(var(--r-ui) - 4px); }
+.clip-wrap { position: relative; }
+.clip-bar {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 8px; padding: 6px 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-faint);
+  border-radius: calc(var(--r-ui) - 2px);
+}
+.clip-btn {
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--accent);
+  min-width: 26px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 4px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.clip-btn:hover { background: var(--accent-soft); color: var(--ink); }
+.clip-rate { padding: 0 6px; font-size: 10.5px; color: var(--ink-muted); }
+.clip-scrub {
+  flex: 1; min-width: 0; height: 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.clip-time {
+  font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--ink-faint); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .sheet-media figcaption {
   margin-top: 9px;
   font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.07em;
@@ -457,6 +490,42 @@ html.js .sec-title {
   display: block; margin-top: 7px;
   font-family: var(--font-mono); font-size: 11px;
   color: var(--ink-faint); line-height: 1.5;
+}
+
+.bench-box {
+  margin-top: 20px;
+  border: 1px solid var(--line-faint);
+  border-radius: var(--r-ui);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+.bench-tabs {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-faint);
+}
+.bench-tab {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em;
+  color: var(--ink-faint); padding: 4px 10px; border-radius: var(--r-chip);
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.bench-tab:hover { color: var(--ink); }
+.bench-tab.on { color: var(--accent); background: var(--accent-soft); }
+.bench-table { display: grid; }
+.bench-row {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr);
+  gap: 12px; align-items: baseline;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line-faint);
+  font-family: var(--font-mono); font-size: 11.5px;
+}
+.bench-row:first-child { border-top: 0; }
+.bench-metric { color: var(--ink-muted); }
+.bench-ours { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bench-base { color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) {
+  .bench-row { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .bench-base { grid-column: 1 / -1; text-align: left; font-size: 10.5px; }
 }
 
 .sheet-details { margin-top: 24px; border-top: 1px solid var(--line-faint); }
@@ -982,9 +1051,9 @@ html.js .sec-title {
   body::before, .grain, .fluid-canvas, .cursor-dot, .cursor-ring,
   .nav, .nav-burger, .gv-edges, .gv-homebtn,
   .gv-corner-map, .gv-caption, .gv-edgehint, .gv-rail, .gv-beam,
-  .gv-palette-btn, .gv-palette-backdrop, .hero-rule, .hero-fig,
-  .gv-home-fig, .sheet-media video, .fieldlog video, .gv-plate video,
-  .contact-copy, .install-copy {
+  .gv-palette-btn, .gv-palette-backdrop, .gv-search-fab, .gv-corner-label, .gv-lightbox,
+  .hero-rule, .hero-fig, .gv-home-fig, .sheet-media video, .fieldlog video, .gv-plate video,
+  .clip-bar, .bench-tabs, .adapter-filters, .pub-bib, .contact-copy, .install-copy {
     display: none !important;
   }
   details:not([open]) > *:not(summary) { display: block !important; }

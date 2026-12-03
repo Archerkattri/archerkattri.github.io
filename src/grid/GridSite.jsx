@@ -24,6 +24,18 @@ const SLIDE_DIAG_MS = 640;  // mini-map diagonal jump (single oblique slide)
 const BASE_TITLE = "Krishi Attri · Robotics & AI Researcher";
 const roomTitle = r => r.name.charAt(0) + r.name.slice(1).toLowerCase();
 
+function scrollToSection(id, reduced) {
+  if (!id) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  let p = el;
+  while (p) {
+    if (p instanceof HTMLDetailsElement) p.open = true;
+    p = p.parentElement;
+  }
+  el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+}
+
 export default function GridSite({ reduced }) {
   const [room, setRoom] = useState("home");
   const [trans, setTrans] = useState(null); // { to, dx, dy, dur }
@@ -85,11 +97,16 @@ export default function GridSite({ reduced }) {
   }, []);
 
   /* navigate — `push` adds a history entry (false for back/forward/deep-link) */
-  const navigate = useCallback((to, { push = true } = {}) => {
-    if (!ROOM_MAP[to] || to === roomRef.current) return;
-    if (transRef.current || vtRef.current) { pendingRef.current = { to, push }; return; }
+  const navigate = useCallback((to, { push = true, section = null } = {}) => {
+    if (!ROOM_MAP[to]) return;
+    if (to === roomRef.current) {
+      if (section) requestAnimationFrame(() => scrollToSection(section, reduced));
+      return;
+    }
+    if (transRef.current || vtRef.current) { pendingRef.current = { to, push, section }; return; }
     const a = ROOM_MAP[roomRef.current];
     const b = ROOM_MAP[to];
+    if (section) pendingSectionRef.current = section;
     if (push) setHash(to, true);
     window.clearTimeout(hintTimerRef.current);
     setEdgeHint(null);
@@ -113,7 +130,7 @@ export default function GridSite({ reduced }) {
           requestAnimationFrame(() => scrollerRef.current?.focus({ preventScroll: true }));
           const p = pendingRef.current;
           pendingRef.current = null;
-          if (p && p.to !== to) navigate(p.to, { push: p.push });
+          if (p && p.to !== to) navigate(p.to, { push: p.push, section: p.section });
         };
         document.startViewTransition(() => { setRoom(to); }).finished.then(done, done);
         return;
@@ -130,7 +147,7 @@ export default function GridSite({ reduced }) {
       requestAnimationFrame(() => scrollerRef.current?.focus({ preventScroll: true }));
       const p = pendingRef.current;
       pendingRef.current = null;
-      if (p && p.to !== to) navigate(p.to, { push: p.push });
+      if (p && p.to !== to) navigate(p.to, { push: p.push, section: p.section });
     }, dur + 40);
   }, [announce, reduced, setHash]);
   const navRef = useRef(navigate);
@@ -143,9 +160,8 @@ export default function GridSite({ reduced }) {
     const sec = pendingSectionRef.current;
     if (!sec) return;
     pendingSectionRef.current = null;
-    requestAnimationFrame(() =>
-      document.getElementById(sec)?.scrollIntoView({ block: "start" }));
-  }, [room]);
+    requestAnimationFrame(() => scrollToSection(sec, reduced));
+  }, [room, reduced]);
 
   /* deep link: land on the hashed room — quick orient slide from home */
   useEffect(() => {
@@ -325,16 +341,29 @@ export default function GridSite({ reduced }) {
       </div>
 
       {!palette && (
-        <button
-          className="gv-palette-btn"
-          onClick={() => setPalette(true)}
-          aria-label={`Jump to room or card (${isMac ? "Command" : "Control"} K)`}
-          title={`Jump to room or card (${isMac ? "⌘" : "Ctrl "}K)`}
-        >
-          {isMac ? "⌘K" : "Ctrl K"}
-        </button>
+        <>
+          <button
+            className="gv-palette-btn"
+            onClick={() => setPalette(true)}
+            aria-label={`Jump to room or card (${isMac ? "Command" : "Control"} K)`}
+            title={`Jump to room or card (${isMac ? "⌘" : "Ctrl "}K)`}
+          >
+            {isMac ? "⌘K" : "Ctrl K"}
+          </button>
+          <button
+            className="gv-search-fab"
+            onClick={() => setPalette(true)}
+            aria-label="Search rooms and cards"
+            title="Search"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+        </>
       )}
-      <Palette open={palette} onClose={() => setPalette(false)} navigate={navigate} reduced={reduced} />
+      <Palette open={palette} onClose={() => setPalette(false)} navigate={navigate} />
 
       <span className="gv-live" role="status" aria-live="polite" ref={liveRef} />
     </div>

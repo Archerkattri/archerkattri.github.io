@@ -3,7 +3,7 @@
 // reads from data.js (single source of truth shared with the
 // document view and the chart).
 // ════════════════════════════════════════════════════════════
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PORTFOLIO_DATA as D } from "../data";
 import { Icon } from "../components/Shell";
 import {
@@ -15,34 +15,47 @@ import { ROOMS, ROOM_MAP, DIRS } from "./grid";
 
 /* ── the grid drawn as a map (HUD corner + home centerpiece) ── */
 export function GridMap({ cur, navigate, large = false }) {
+  const [hovered, setHovered] = useState(null);
+  const shown = hovered || ROOM_MAP[cur];
   return (
-    <div
-      className={"gv-map" + (large ? " lg" : " sm")}
-      role="navigation"
-      aria-label="Site map, the page grid"
-    >
-      <span className="gv-map-axis h" aria-hidden="true" />
-      <span className="gv-map-axis v" aria-hidden="true" />
-      {large && <span className="gv-compass" aria-hidden="true">N</span>}
-      {ROOMS.map(r => (
-        <button
-          key={r.id}
-          className={"gv-cell" + (r.id === cur ? " on" : "")}
-          style={{ gridColumn: r.col + 1, gridRow: r.row + 1 }}
-          onClick={() => navigate(r.id)}
-          aria-label={r.id === cur ? `${r.name}, you are here` : `Go to ${r.code} ${r.name}`}
-          aria-current={r.id === cur ? "page" : undefined}
-          title={`${r.code} · ${r.name}`}
-        >
-          {large && (
-            <>
-              <span className="gv-cell-code">{r.code}</span>
-              <span className="gv-cell-name">{r.name}</span>
-              {r.id === cur && <span className="gv-cell-here">● you are here</span>}
-            </>
-          )}
-        </button>
-      ))}
+    <div className={large ? undefined : "gv-map-wrap"}>
+      <div
+        className={"gv-map" + (large ? " lg" : " sm")}
+        role="navigation"
+        aria-label="Site map, the page grid"
+        onMouseLeave={() => setHovered(null)}
+      >
+        <span className="gv-map-axis h" aria-hidden="true" />
+        <span className="gv-map-axis v" aria-hidden="true" />
+        {large && <span className="gv-compass" aria-hidden="true">N</span>}
+        {ROOMS.map(r => (
+          <button
+            key={r.id}
+            className={"gv-cell" + (r.id === cur ? " on" : "")}
+            style={{ gridColumn: r.col + 1, gridRow: r.row + 1 }}
+            onClick={() => navigate(r.id)}
+            onMouseEnter={() => !large && setHovered(r)}
+            onFocus={() => !large && setHovered(r)}
+            onBlur={() => !large && setHovered(null)}
+            aria-label={r.id === cur ? `${r.name}, you are here` : `Go to ${r.code} ${r.name}`}
+            aria-current={r.id === cur ? "page" : undefined}
+            title={`${r.code} · ${r.name}`}
+          >
+            {large && (
+              <>
+                <span className="gv-cell-code">{r.code}</span>
+                <span className="gv-cell-name">{r.name}</span>
+                {r.id === cur && <span className="gv-cell-here">● you are here</span>}
+              </>
+            )}
+          </button>
+        ))}
+      </div>
+      {!large && shown && (
+        <div className="gv-corner-label" aria-hidden="true">
+          {shown.code} · {shown.name}
+        </div>
+      )}
     </div>
   );
 }
@@ -161,6 +174,47 @@ function ResearchRoom({ navigate }) {
   );
 }
 
+function formatBibtex(p) {
+  const yearMatch = (p.date || "").match(/\d{4}/);
+  const year = yearMatch ? yearMatch[0] : "2026";
+  const slug = p.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").split("_").slice(0, 3).join("_");
+  const key = `attri_${year}_${slug}`;
+  const doiMatch = (p.status || "").match(/DOI\s+([^\s]+)/i);
+  const lines = [
+    `@misc{${key},`,
+    `  author = {Attri, Krishi},`,
+    `  title  = {{${p.title}}},`,
+    `  howpublished = {${p.venue}},`,
+    `  year   = {${year}},`,
+  ];
+  if (doiMatch) lines.push(`  doi    = {${doiMatch[1]}},`);
+  if (p.href && /^https?:/.test(p.href)) lines.push(`  url    = {${p.href}},`);
+  lines.push("}");
+  return lines.join("\n");
+}
+
+function CopyBibtex({ pub }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(formatBibtex(pub)).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    }).catch(() => {});
+  };
+  return (
+    <button
+      type="button"
+      className={"contact-copy pub-bib" + (copied ? " done" : "")}
+      onClick={copy}
+      aria-label={copied ? "BibTeX copied to clipboard" : `Copy BibTeX for ${pub.title}`}
+    >
+      {copied ? "Copied BibTeX" : "BibTeX"}
+      <span className="gv-live" aria-live="polite">{copied ? "Copied" : ""}</span>
+    </button>
+  );
+}
+
 /* ════════════════ N2 · PUBLICATIONS ════════════════ */
 function PublicationsRoom({ navigate }) {
   return (
@@ -170,7 +224,7 @@ function PublicationsRoom({ navigate }) {
           sub="The M.S. thesis, a course paper, and the solo-author engrXiv preprints behind the released software (splatreg, HiCache++, CERT-FLOW, ToothPrint). The list grows as the thesis work reaches formal venues." />
         <div className="gv-pubs">
           {D.publications.map((p, i) => (
-            <article key={i} className="gv-pub reveal">
+            <article key={i} id={`pub-${i}`} className="gv-pub reveal">
               <h3 className="gv-pub-title">{p.title}</h3>
               <div className="gv-pub-meta">{p.venue} · {p.date}</div>
               <div className="gv-pub-links">
@@ -186,6 +240,7 @@ function PublicationsRoom({ navigate }) {
                     {p.pageLabel} <Icon name="external" size={10} />
                   </a>
                 )}
+                <CopyBibtex pub={p} />
               </div>
             </article>
           ))}
@@ -222,16 +277,29 @@ function SectionJump({ target, label }) {
   );
 }
 
+const ADAPTER_FILTERS = [
+  { id: "all", label: "All (16)", match: () => true },
+  { id: "dmd", label: "HiCache++ (DMD)", match: a => a.desc.includes("HiCache++") },
+  { id: "hermite", label: "HiCache (Hermite)", match: a => a.desc.includes("HiCache (Hermite)") },
+  { id: "comfy", label: "ComfyUI nodes", match: a => a.name.toLowerCase().includes("comfyui") },
+];
+
 function PersonalProjectsRoom({ navigate }) {
-  const featured = getFeaturedSoftware(D);
-  const compact = getCompactSoftware(D);
-  const families = [];
-  for (const a of D.adapters) {
-    const f = FAMILY_OF(a.name);
-    let g = families.find(x => x.name === f);
-    if (!g) { g = { name: f, items: [] }; families.push(g); }
-    g.items.push(a);
-  }
+  const [filter, setFilter] = useState("all");
+  const featured = useMemo(() => getFeaturedSoftware(D), []);
+  const compact = useMemo(() => getCompactSoftware(D), []);
+  const families = useMemo(() => {
+    const activeFilter = ADAPTER_FILTERS.find(f => f.id === filter) || ADAPTER_FILTERS[0];
+    const filteredAdapters = D.adapters.filter(activeFilter.match);
+    const groups = [];
+    for (const a of filteredAdapters) {
+      const f = FAMILY_OF(a.name);
+      let g = groups.find(x => x.name === f);
+      if (!g) { g = { name: f, items: [] }; groups.push(g); }
+      g.items.push(a);
+    }
+    return groups;
+  }, [filter]);
   return (
     <section className="section">
       <div className="container">
@@ -265,6 +333,19 @@ function PersonalProjectsRoom({ navigate }) {
             <span className="sum-mark" aria-hidden="true">+</span>
           </summary>
           <div className="adapter-fold-body">
+            <div className="adapter-filters" role="group" aria-label="Filter integrations">
+              {ADAPTER_FILTERS.map(f => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={"adapter-filter" + (filter === f.id ? " on" : "")}
+                  aria-pressed={filter === f.id}
+                  onClick={() => setFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
             {families.map(f => (
               <div key={f.name} className="gv-family">
                 <div className="bg-label">{f.name}</div>
@@ -309,7 +390,7 @@ function SchoolProjectsRoom({ navigate }) {
    Reduced motion (and any setup failure): line fully drawn, nothing
    greyed: the `gv-route-anim` class never lands, the CSS fallback
    shows the full line. */
-function ExperienceRoom() {
+function ExperienceRoom({ navigate }) {
   const routeRef = useRef(null);
   useEffect(() => {
     const route = routeRef.current;
@@ -362,54 +443,114 @@ function ExperienceRoom() {
             <span className="gv-route-track" aria-hidden="true" />
             <span className="gv-route-line" aria-hidden="true" />
             {D.experience.map(e => (
-              <div key={e.id} className="gv-stop">
+              <div key={e.id} id={e.id} className="gv-stop">
                 <XpRow e={e} />
               </div>
             ))}
           </div>
         </div>
         <EarlierRoles data={D} />
+        <RoomXRef to="school" dir="w" label="School, honors & stack, one room west" navigate={navigate} />
       </div>
     </section>
   );
 }
 
 /* ════════════════ W2 · SCHOOL ════════════════ */
-function SchoolRoom() {
-  return <SchoolSection data={D} index="W2" />;
+function SchoolRoom({ navigate }) {
+  return (
+    <SchoolSection data={D} index="W2">
+      <RoomXRef to="experience" dir="e" label="Back east, the experience route" navigate={navigate} />
+    </SchoolSection>
+  );
 }
 
 /* ════════════════ S1 · CONTACT ════════════════ */
-function ContactRoom() {
-  return <ContactSection data={D} index="S1" />;
+function ContactRoom({ navigate }) {
+  return (
+    <ContactSection data={D} index="S1">
+      <RoomXRef to="gallery" dir="s" label="Hardware along the way, one room south" navigate={navigate} />
+    </ContactSection>
+  );
 }
 
 /* ════════════════ S2 · GALLERY ════════════════ */
 const toWebp = src => src.replace(/\.(jpe?g|png)$/i, ".webp");
 
-function GalleryRoom() {
+function GalleryRoom({ navigate }) {
+  const items = useMemo(() => [
+    ...D.gallery.map(g => ({ kind: "image", src: g.src, webp: toWebp(g.src), w: g.w, h: g.h, caption: g.caption })),
+    ...D.galleryVideos.map(v => ({ kind: "video", src: v.src, poster: v.poster, caption: v.caption })),
+  ], []);
+  const [openIdx, setOpenIdx] = useState(-1);
+  useEffect(() => {
+    if (openIdx < 0) return;
+    const onKey = e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpenIdx(-1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); setOpenIdx(i => (i - 1 + items.length) % items.length); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); setOpenIdx(i => (i + 1) % items.length); }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [openIdx, items.length]);
+
+  const active = openIdx >= 0 ? items[openIdx] : null;
   return (
     <section className="section">
       <div className="container">
         <SectionHead index="S2" label="Gallery" title="Hardware along" em="the way." />
         <div className="gv-plates">
-          {D.gallery.map((g, i) => (
+          {items.map((item, i) => (
             <figure key={i} className="gv-plate">
-              <picture>
-                <source srcSet={toWebp(g.src)} type="image/webp" />
-                <img src={g.src} alt={g.caption} width={g.w} height={g.h} loading="lazy" decoding="async" />
-              </picture>
-              <figcaption>{g.caption}</figcaption>
-            </figure>
-          ))}
-          {D.galleryVideos.map((v, i) => (
-            <figure key={"v" + i} className="gv-plate">
-              <video src={v.src} poster={v.poster} muted loop playsInline preload="none" controls aria-label={v.caption} />
-              <figcaption>▶ {v.caption}</figcaption>
+              <button
+                type="button"
+                className="gv-plate-btn"
+                onClick={() => setOpenIdx(i)}
+                aria-label={`Inspect: ${item.caption}`}
+              >
+                {item.kind === "image" ? (
+                  <picture>
+                    <source srcSet={item.webp} type="image/webp" />
+                    <img src={item.src} alt={item.caption} width={item.w} height={item.h} loading="lazy" decoding="async" />
+                  </picture>
+                ) : (
+                  <div className="gv-plate-vidwrap">
+                    <img src={item.poster} alt={item.caption} loading="lazy" decoding="async" />
+                    <span className="gv-plate-play" aria-hidden="true">▶</span>
+                  </div>
+                )}
+              </button>
+              <figcaption>{item.kind === "video" ? `▶ ${item.caption}` : item.caption}</figcaption>
             </figure>
           ))}
         </div>
+        <RoomXRef to="contact" dir="n" label="Back north, contact & links" navigate={navigate} />
       </div>
+      {active && (
+        <div className="gv-lightbox" role="dialog" aria-modal="true" aria-label={active.caption} onClick={() => setOpenIdx(-1)}>
+          <div className="gv-lightbox-card" onClick={e => e.stopPropagation()}>
+            <div className="gv-lightbox-top">
+              <span className="gv-lightbox-idx">{String(openIdx + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
+              <div className="gv-lightbox-actions">
+                <button type="button" className="gv-lightbox-btn" onClick={() => setOpenIdx(i => (i - 1 + items.length) % items.length)} aria-label="Previous item">←</button>
+                <button type="button" className="gv-lightbox-btn" onClick={() => setOpenIdx(i => (i + 1) % items.length)} aria-label="Next item">→</button>
+                <button type="button" className="gv-lightbox-btn" onClick={() => setOpenIdx(-1)} aria-label="Close lightbox">Esc</button>
+              </div>
+            </div>
+            <div className="gv-lightbox-media">
+              {active.kind === "image" ? (
+                <picture>
+                  <source srcSet={active.webp} type="image/webp" />
+                  <img src={active.src} alt={active.caption} />
+                </picture>
+              ) : (
+                <video src={active.src} poster={active.poster} controls autoPlay muted loop playsInline aria-label={active.caption} />
+              )}
+            </div>
+            <p className="gv-lightbox-cap">{active.caption}</p>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
